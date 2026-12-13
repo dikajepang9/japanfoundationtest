@@ -1,0 +1,196 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'dikajepang9@gmail.com'
+          || request.auth.token.email == 'handikamulyadi523@gmail.com'
+        );
+    }
+
+    function isValidVvipAccount(data) {
+      return data.keys().hasAll([
+          'id', 'email', 'status', 'jpId', 'fullName', 'country',
+          'dob', 'gender', 'address', 'registeredAt', 'online', 'lastSeen'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'status', 'jpId', 'fullName', 'country',
+          'dob', 'gender', 'address', 'registeredAt', 'approvedAt',
+          'online', 'lastSeen'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.status is string && data.status in ['pending', 'approved', 'rejected']
+        && data.jpId is string && data.jpId.size() <= 20
+        && data.fullName is string && data.fullName.size() <= 150
+        && data.country is string && data.country.size() <= 100
+        && data.dob is string && data.dob.size() <= 20
+        && data.gender is string && data.gender.size() <= 30
+        && data.address is string && data.address.size() <= 400
+        && data.registeredAt is number
+        && (!('approvedAt' in data) || data.approvedAt is number || data.approvedAt == null)
+        && data.online is bool
+        && data.lastSeen is number;
+    }
+
+    function isValidFolder(data) {
+      return data.keys().hasAll(['title', 'archived', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'archived', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 150
+        && data.archived is bool
+        && data.updatedAt is number;
+    }
+
+    function isValidQuestion(data) {
+      return data.keys().hasAll(['id', 'section', 'orderIndex'])
+        && data.keys().hasOnly([
+          'id', 'section', 'orderIndex', 'questionMode', 'text', 'textAlign',
+          'image', 'imagePosition', 'imageAlign', 'imageWidth',
+          'audio', 'audioName', 'audioChunkCount', 'ttsScript',
+          'optionCount', 'optionType', 'options', 'correctIndex',
+          'hasSecondSubQ', 'subQ2Text', 'subQ2OptionCount', 'subQ2OptionType',
+          'subQ2Options', 'subQ2CorrectIndex', 'translations', 'translationsSub2',
+          'meaning', 'explanation'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128
+        && data.section is number && data.section >= 1 && data.section <= 4
+        && data.orderIndex is number && data.orderIndex >= 0
+        && (!('questionMode' in data) || (data.questionMode is string && data.questionMode.size() <= 30))
+        && (!('text' in data) || (data.text is string && data.text.size() <= 20000))
+        && (!('textAlign' in data) || (data.textAlign is string && data.textAlign.size() <= 20))
+        && (!('image' in data) || (data.image is string && data.image.size() <= 700000))
+        && (!('imagePosition' in data) || (data.imagePosition is string && data.imagePosition.size() <= 20))
+        && (!('imageAlign' in data) || (data.imageAlign is string && data.imageAlign.size() <= 20))
+        && (!('imageWidth' in data) || data.imageWidth is number)
+        && (!('audio' in data) || (data.audio is string && data.audio.size() <= 700000))
+        && (!('audioName' in data) || (data.audioName is string && data.audioName.size() <= 200))
+        && (!('audioChunkCount' in data) || data.audioChunkCount is number)
+        && (!('ttsScript' in data) || (data.ttsScript is string && data.ttsScript.size() <= 5000))
+        && (!('optionCount' in data) || data.optionCount is number)
+        && (!('optionType' in data) || (data.optionType is string && data.optionType.size() <= 20))
+        && (!('options' in data) || (data.options is list && data.options.size() <= 4 && (data.options.size() == 0 || data.options[0] is string)))
+        && (!('correctIndex' in data) || data.correctIndex is number)
+        && (!('hasSecondSubQ' in data) || data.hasSecondSubQ is bool)
+        && (!('subQ2Text' in data) || (data.subQ2Text is string && data.subQ2Text.size() <= 20000))
+        && (!('subQ2OptionCount' in data) || data.subQ2OptionCount is number)
+        && (!('subQ2OptionType' in data) || (data.subQ2OptionType is string && data.subQ2OptionType.size() <= 20))
+        && (!('subQ2Options' in data) || (data.subQ2Options is list && data.subQ2Options.size() <= 4 && (data.subQ2Options.size() == 0 || data.subQ2Options[0] is string)))
+        && (!('subQ2CorrectIndex' in data) || data.subQ2CorrectIndex is number)
+        && (!('translations' in data) || data.translations is map)
+        && (!('translationsSub2' in data) || data.translationsSub2 is map)
+        && (!('meaning' in data) || (data.meaning is string && data.meaning.size() <= 5000))
+        && (!('explanation' in data) || (data.explanation is string && data.explanation.size() <= 5000));
+    }
+
+    function isValidAudioChunk(data) {
+      return data.keys().hasAll(['index', 'data'])
+        && data.keys().hasOnly(['index', 'data'])
+        && data.index is number && data.index >= 0
+        && data.data is string && data.data.size() <= 700000;
+    }
+
+    match /vvip_accounts/{accountId} {
+      allow list: if isAdmin();
+      allow get: if isValidId(accountId) && (isAdmin() || accountId.size() == 64);
+      allow create: if isValidId(accountId)
+        && isValidVvipAccount(incoming())
+        && incoming().id == accountId
+        && (
+          isAdmin()
+          || (
+            accountId.size() == 64
+            && incoming().status == 'pending'
+            && incoming().jpId == ''
+            && incoming().fullName == ''
+          )
+        );
+      allow update: if isValidId(accountId)
+        && isValidVvipAccount(incoming())
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && (
+          isAdmin()
+          || (
+            accountId.size() == 64
+            && existing().status == 'rejected'
+            && incoming().status == 'pending'
+            && incoming().jpId == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'registeredAt', 'lastSeen'])
+          )
+          || (
+            accountId.size() == 64
+            && existing().status == 'approved'
+            && existing().jpId == ''
+            && incoming().status == 'approved'
+            && incoming().registeredAt == existing().registeredAt
+            && incoming().jpId.size() >= 3
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'jpId', 'fullName', 'country', 'gender', 'dob', 'address', 'online', 'lastSeen'
+            ])
+          )
+          || (
+            accountId.size() == 64
+            && existing().status == 'approved'
+            && existing().jpId != ''
+            && incoming().status == 'approved'
+            && incoming().registeredAt == existing().registeredAt
+            && incoming().jpId == existing().jpId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['online', 'lastSeen'])
+          )
+        );
+      allow delete: if isValidId(accountId) && (isAdmin() || accountId.size() == 64);
+    }
+
+    match /jft_folders/{folderId} {
+      allow list: if true;
+      allow get: if isValidId(folderId);
+      allow create, update: if isValidId(folderId) && isAdmin() && isValidFolder(incoming());
+      allow delete: if isValidId(folderId) && isAdmin();
+
+      match /questions/{questionId} {
+        allow list: if isValidId(folderId) && exists(/databases/$(database)/documents/jft_folders/$(folderId));
+        allow get: if isValidId(folderId) && isValidId(questionId) && exists(/databases/$(database)/documents/jft_folders/$(folderId));
+        allow create, update: if isValidId(folderId) && isValidId(questionId)
+          && isAdmin()
+          && exists(/databases/$(database)/documents/jft_folders/$(folderId))
+          && isValidQuestion(incoming());
+        allow delete: if isValidId(folderId) && isValidId(questionId) && isAdmin();
+
+        match /audio_chunks/{chunkId} {
+          allow list: if isValidId(folderId) && isValidId(questionId)
+            && exists(/databases/$(database)/documents/jft_folders/$(folderId)/questions/$(questionId));
+          allow get: if isValidId(folderId) && isValidId(questionId) && isValidId(chunkId)
+            && exists(/databases/$(database)/documents/jft_folders/$(folderId)/questions/$(questionId));
+          allow create, update: if isValidId(folderId) && isValidId(questionId) && isValidId(chunkId)
+            && isAdmin()
+            && exists(/databases/$(database)/documents/jft_folders/$(folderId)/questions/$(questionId))
+            && isValidAudioChunk(incoming());
+          allow delete: if isValidId(folderId) && isValidId(questionId) && isValidId(chunkId) && isAdmin();
+        }
+      }
+    }
+  }
+}

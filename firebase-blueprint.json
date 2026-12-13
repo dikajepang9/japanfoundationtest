@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "VvipAccount": {
+      "title": "VvipAccount",
+      "description": "Registered VVIP participant account with email approval status, JP ID, and KTP identity.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "jpId": { "type": "string", "maxLength": 20 },
+        "fullName": { "type": "string", "maxLength": 150 },
+        "country": { "type": "string", "maxLength": 100 },
+        "dob": { "type": "string", "maxLength": 20 },
+        "gender": { "type": "string", "maxLength": 30 },
+        "address": { "type": "string", "maxLength": 400 },
+        "registeredAt": { "type": "number" },
+        "approvedAt": { "type": "number" },
+        "online": { "type": "boolean" },
+        "lastSeen": { "type": "number" }
+      },
+      "required": ["id", "email", "status", "jpId", "fullName", "country", "dob", "gender", "address", "registeredAt", "online", "lastSeen"]
+    },
+    "JftFolder": {
+      "title": "JftFolder",
+      "description": "VVIP practice test folder metadata.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 150 },
+        "archived": { "type": "boolean" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["title", "archived", "updatedAt"]
+    },
+    "JftQuestion": {
+      "title": "JftQuestion",
+      "description": "Question document inside a VVIP practice folder.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "section": { "type": "number" },
+        "orderIndex": { "type": "number" },
+        "questionMode": { "type": "string", "maxLength": 30 },
+        "text": { "type": "string", "maxLength": 20000 },
+        "textAlign": { "type": "string", "maxLength": 20 },
+        "image": { "type": "string", "maxLength": 700000 },
+        "imagePosition": { "type": "string", "maxLength": 20 },
+        "imageAlign": { "type": "string", "maxLength": 20 },
+        "imageWidth": { "type": "number" },
+        "audio": { "type": "string", "maxLength": 700000 },
+        "audioName": { "type": "string", "maxLength": 200 },
+        "audioChunkCount": { "type": "number" },
+        "optionCount": { "type": "number" },
+        "optionType": { "type": "string", "maxLength": 20 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "number" },
+        "hasSecondSubQ": { "type": "boolean" },
+        "subQ2Text": { "type": "string", "maxLength": 20000 },
+        "subQ2OptionCount": { "type": "number" },
+        "subQ2OptionType": { "type": "string", "maxLength": 20 },
+        "subQ2Options": { "type": "array" },
+        "subQ2CorrectIndex": { "type": "number" },
+        "translations": { "type": "object" },
+        "translationsSub2": { "type": "object" }
+      },
+      "required": ["id", "section", "orderIndex"]
+    },
+    "JftAudioChunk": {
+      "title": "JftAudioChunk",
+      "description": "Chunked base64 audio data for Chokai questions.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "number" },
+        "data": { "type": "string", "maxLength": 700000 }
+      },
+      "required": ["index", "data"]
+    }
+  },
+  "firestore": {
+    "/vvip_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/VvipAccount" },
+      "description": "Stores VVIP email registrations, approval statuses, JP IDs, and participant KTP details."
+    },
+    "/jft_folders/{folderId}": {
+      "schema": { "$ref": "#/entities/JftFolder" },
+      "description": "Stores VVIP practice folder headers."
+    },
+    "/jft_folders/{folderId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/JftQuestion" },
+      "description": "Stores questions for each VVIP practice folder."
+    },
+    "/jft_folders/{folderId}/questions/{questionId}/audio_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/JftAudioChunk" },
+      "description": "Stores large Chokai audio chunks."
+    }
+  }
+}

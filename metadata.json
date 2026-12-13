@@ -1,0 +1,6 @@
+{
+  "name": "JFT-Basic CBT Practice",
+  "description": "Simulasi ujian JFT-Basic CBT (Prometric style), pendaftaran akun VVIP, pengaturan admin, dan editor soal.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
